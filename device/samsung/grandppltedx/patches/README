@@ -1,0 +1,7 @@
+This is patch directory
+
+pseudo-commands
+
+cd AOSP_ROOT_DIR
+sh device/samsung/grandppltedx/build/patches/install.sh
+sh device/samsung/grandppltedx/build/patches/uninstall.sh

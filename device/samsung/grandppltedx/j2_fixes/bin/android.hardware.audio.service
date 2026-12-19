@@ -1,0 +1,5 @@
+#!/system/bin/sh
+/system/bin/log -t J2AudioCompat "audio ABI wrapper started"
+export LD_PRELOAD=/vendor/lib/libj2_audio_port.so
+export LD_LIBRARY_PATH=/vendor/lib:/vendor/lib/hw:/system/lib
+exec /vendor/bin/hw/j2-audio-service-real

@@ -1,0 +1,43 @@
+service j2_post_fs_data /vendor/bin/j2_post_fs_data.sh
+    class main
+    user root
+    group root
+    oneshot
+    disabled
+
+service j2_service_bluetooth /vendor/bin/j2_service_bluetooth.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service j2_service_apncompat /vendor/bin/j2_service_apncompat.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service j2_service_camera /vendor/bin/j2_service_camera.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service j2_service_radio /vendor/bin/j2_service_radio.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+on post-fs-data
+    start j2_post_fs_data
+
+on property:sys.boot_completed=1
+    start j2_service_bluetooth
+    start j2_service_apncompat
+    start j2_service_camera
+    start j2_service_radio

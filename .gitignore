@@ -1,0 +1,5 @@
+*.zip
+*.img
+*.tar*
+out/
+__pycache__/
