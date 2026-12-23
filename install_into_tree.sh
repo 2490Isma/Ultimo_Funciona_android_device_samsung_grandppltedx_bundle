@@ -7,3 +7,8 @@ rsync -a --delete "$SCRIPT_DIR/device/samsung/grandppltedx/" "$TARGET_TREE/devic
 rsync -a --delete "$SCRIPT_DIR/vendor/samsung/grandppltedx/" "$TARGET_TREE/vendor/samsung/grandppltedx/"
 rsync -a --delete "$SCRIPT_DIR/kernel/samsung/grandppltedx/" "$TARGET_TREE/kernel/samsung/grandppltedx/"
 echo "Listo: device, vendor y kernel sincronizados en $TARGET_TREE"
+
+# Aplicar parches obligatorios del árbol (libui, GLESRenderEngine, VTS, etc.)
+if [ -x "$(dirname "$0")/patches/apply_patches.sh" ]; then
+  "$(dirname "$0")/patches/apply_patches.sh" "${1:-$(pwd)}"
+fi
