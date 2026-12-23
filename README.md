@@ -1,32 +1,60 @@
 # LineageOS 18.1 Bundle — Samsung Galaxy J2 Prime (`grandppltedx`)
 
-Bundle consolidado para compilar **LineageOS 18.1 (Android 11)** en el **Samsung Galaxy J2 Prime (`grandppltedx`, MediaTek MT6737T)** con árbol de dispositivo, vendor, kernel y correcciones integradas.
+Árbol completo de dispositivo, vendor, kernel y parches obligatorios para compilar **LineageOS 18.1** funcional en el **Samsung Galaxy J2 Prime (`grandppltedx` / MT6737T)**.
 
-- **Repo:** https://github.com/2490Isma/Ultimo_Funciona_android_device_samsung_grandppltedx_bundle
-- **Commit actual:** `8e738fc5` (`main`)
-- **Mantenedor:** `2490Isma` (`Ism@.R` / `Isma.R`)
+## Contenido del bundle
 
-## Contenido
-- `device/samsung/grandppltedx/` (`device.mk`, `configs/audio/audio_policy_configuration.xml`, `j2_fixes/`, `light/` HAL nativo)
-- `vendor/samsung/grandppltedx/` (blobs MT6737T)
-- `kernel/samsung/grandppltedx/` (rama `lineage-18.1-isma`, deep sleep y `ktd3102_bl`)
-- `install_into_tree.sh` (sincroniza con `rsync -a --delete`)
+* `device/samsung/grandppltedx/` — Device tree completo (incluye `prebuilt/dt.img` y `configs/manifest.xml` limpio de GNSS para evitar bloqueos de Watchdog en `system_server`).
+* `vendor/` y `kernel/` — Blobs propietarios y fuentes del kernel.
+* `patches/` — Parches obligatorios del árbol de LineageOS:
+  * `bionic.patch`: fix de `libc/bionic/ndk_cruft.cpp`.
+  * `build_soong.patch`: ajustes de `ui/build/{config,ninja,rbe}.go`.
+  * `frameworks_native.patch`: `OMX_IVCommon.h`, fallback de `GLESRenderEngine.cpp` para Mali-T720 y sobrecarga de 4 argumentos en `GraphicBufferMapper.{h,cpp}` (`libui`) para `gralloc.mt6735.so`.
+  * `test_vts-testcase_vndk.patch`: limpieza de módulos VTS en `Android.bp`.
+  * `apply_patches.sh`: aplica los parches de forma automática e idempotente.
+* `install_into_tree.sh` — Copia `device/`, `vendor/`, `kernel/` al árbol y ejecuta `patches/apply_patches.sh`.
 
-## Fixes principales
-1. **Audio (música y altavoz en llamadas):** `configs/audio/audio_policy_configuration.xml` y `j2_fixes/etc/audio_policy_configuration.xml` alineados sin `deep_buffer` (evita `AudioALSAPlaybackHandlerNormal: write(), mPcm == NULL`), más wrapper `android.hardware.audio.service` con `LD_LIBRARY_PATH=/vendor/lib:/vendor/lib/hw:/system/lib` y `libj2_audio_port.so`.
-2. **Brillo:** HAL nativo `android.hardware.light@2.0-service.grandppltedx` -> `/sys/class/backlight/panel/brightness`.
-3. **Wi-Fi:** `force_connect_cmd=1` en `device/samsung/grandppltedx/configs/wifi/wpa_supplicant_overlay.conf`.
-4. **APN:** `apncompat.jar` + `j2_service_apncompat.sh` con `pidof com.android.phone`.
-5. **Wake / Estabilidad:** bypass `GnssLocationProvider.java`, Doze desactivado en arranque y `seclabel` en `init`.
+---
 
-## Compilar
-```bash
-/serverhive3/isma2490/grandppltedx_bundle/install_into_tree.sh /serverhive3/isma2490/lineage18_grandppltedx_ayuso
-cd /serverhive3/isma2490/lineage18_grandppltedx_ayuso
-rm -f out/target/product/grandppltedx/vendor.img && find out/target/product/grandppltedx -name "audio_policy_configuration.xml" -exec rm -f {} +
-ulimit -n 65536 && source build/envsetup.sh && lunch lineage_grandppltedx-userdebug && mka bacon -j$(nproc)
-```
+## 1. Sincronizar LineageOS 18.1
 
-## Notas de compilación
-- Tras aplicar `install_into_tree.sh` en un árbol ya compilado, limpia residuos de `audio_policy_configuration.xml` y `vendor.img` en `out/` para que el ZIP incluya la política sin `deep_buffer`.
-- Verifica con `git ls-files device/samsung/grandppltedx/j2_fixes/` que el wrapper y las librerías de audio queden trackeados antes de clonar en otro servidor.
+~~bash
+mkdir -p ~/lineage18_grandppltedx
+cd ~/lineage18_grandppltedx
+
+repo init -u https://github.com/LineageOS/android.git -b lineage-18.1 --git-lfs
+repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+~~
+
+## 2. Clonar e instalar este bundle en el árbol
+
+~~bash
+git clone https://github.com/2490Isma/Ultimo_Funciona_android_device_samsung_grandppltedx_bundle.git /tmp/grandppltedx_bundle
+/tmp/grandppltedx_bundle/install_into_tree.sh ~/lineage18_grandppltedx
+~~
+
+> Si necesitas volver a aplicar solo los parches más adelante:
+> ~~~bash
+> /tmp/grandppltedx_bundle/patches/apply_patches.sh ~/lineage18_grandppltedx
+> ~~~
+
+## 3. Compilar la ROM
+
+Se recomienda compilar dentro de `tmux` para no perder la sesión si se corta el SSH:
+
+~~bash
+cd ~/lineage18_grandppltedx
+ulimit -n 65536
+source build/envsetup.sh
+lunch lineage_grandppltedx-userdebug
+SKIP_ABI_CHECKS=true mka bacon -j$(nproc)
+~~
+
+* Si la RAM es justa durante el empaquetado final, reduce los hilos con `-j4` (`SKIP_ABI_CHECKS=true mka bacon -j4`).
+* El ZIP final se genera en: `out/target/product/grandppltedx/lineage-18.1-*-UNOFFICIAL-grandppltedx.zip`
+
+## 4. Instalación (TWRP)
+
+1. Copiar el ZIP generado al dispositivo o tarjeta SD.
+2. En TWRP: hacer **Wipe Data / Cache / Dalvik** (instalación limpia) o **Wipe Cache / Dalvik** (actualización).
+3. Flashear el ZIP y reiniciar a sistema.
